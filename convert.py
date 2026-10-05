@@ -71,7 +71,7 @@ if args.format == 'pdf':
 
         print('\n\\section{Education}')
         for ed in cv['education']:
-            print('    \\cventry{' + ed['years'] + '}{' + ed['name'] + '}{' + ed['place'] + '}{' + ed['location'] + '}{}{}')
+            print('    \\cventry{' + ed['years'] + '}{' + ed['name'] + '}{' + ed['place'] + '}{' + ed['location'] + '}{}{' + ed.get('extra', '') + '}')
 
         print('\n\\section{Skills}')
         for tp, ls in cv['skills'].items():
@@ -168,7 +168,12 @@ elif args.format == 'html':
         for ed in cv['education']:
             print('    <tr>')
             print(f'      <th scope="row">{html2dash(ed["years"])}</th>')
-            print(f'      <td><b>{html3dash(ed["name"])}</b>, <em>{ed["place"]}</em>{fand(ed["location"])}</li>')
+            print(f'      <td><b>{html3dash(ed["name"])}</b>, <em>{ed["place"]}</em>{fand(ed["location"])}</td>')
+            print('    </tr>')
+            if 'extra' not in ed: continue
+            print('    <tr>')
+            print(f'      <th scope="row"></th>')
+            print(f'      <td>{ed["extra"]}</td>')
             print('    </tr>')
         print(hu.sectionEnd())
 
@@ -200,9 +205,9 @@ elif args.format == 'html':
             print('    <tr>')
             print(f'      <th scope="row">{html2dash(tea["years"])}</th>')
             if 'location' in tea:
-                print(f'      <td><b>{tea["position"]}</b>, <em>{tea["details"]}</em>, {tea["location"]}')
+                print(f'      <td><b>{tea["position"]}</b>, <em>{tea["details"]}</em>, {tea["location"]}</td>')
             else:
-                print(f'      <td><b>{tea["position"]}</b> <em>{tea["details"]}</em> {tea["contest"]}')
+                print(f'      <td><b>{tea["position"]}</b> <em>{tea["details"]}</em> {tea["contest"]}</td>')
             print('    </tr>')
         print(hu.sectionEnd())
 

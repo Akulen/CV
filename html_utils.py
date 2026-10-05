@@ -3,7 +3,7 @@ def sectionHead(section):
   <thead>
     <tr>
       <th class="bar" scope="col"><div></div></th>
-      <th scope="col"><h3>{section}</h3></th>
+      <th class="table-heading" scope="col">{section}</th>
     </tr>
   </thead>
   <tbody>"""
