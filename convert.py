@@ -54,54 +54,79 @@ with open('cv.json', 'r') as f:
 with open('bib.json', 'r') as f:
     bib = json.load(f)
 
+pro_mode = False
+if args.format == 'pdfpro':
+    args.format = 'pdf'
+    pro_mode = True
 if args.format == 'pdf':
-    with open('cv.tex', 'w') as f:
+    with open(f'cv{'pro' if pro_mode else ''}.tex', 'w') as f:
         sys.stdout = f
         import tex
         print(tex.snips['intro'])
 
         print('\\name{' + cv['profile']['firstName'] + "}{" + cv['profile']['lastName'] + "}")
-        print('\\address{' + cv['profile']['address']['road'] + "}{" + cv['profile']['address']['postCode'] + ' ' + cv['profile']['address']['city'] + ', ' + cv['profile']['address']['country'] + "}")
-        print('\\phone[mobile]{' + cv['profile']['phone'] + '}')
+        if not pro_mode:
+            print('\\address{' + cv['profile']['address']['road'] + "}{" + cv['profile']['address']['postCode'] + ' ' + cv['profile']['address']['city'] + ', ' + cv['profile']['address']['country'] + "}")
+            print('\\phone[mobile]{' + cv['profile']['phone'] + '}')
         print('\\email{' + cv['profile']['email'] + '}')
         print('\\homepage{' + cv['profile']['homepage'] + '}')
         print('\\social[github]{' + cv['profile']['social']['github'] + '}')
 
         print(tex.snips['documentStart'])
 
-        print('\n\\section{Education}')
-        for ed in cv['education']:
-            print('    \\cventry{' + ed['years'] + '}{' + ed['name'] + '}{' + ed['place'] + '}{' + ed['location'] + '}{}{' + ed.get('extra', '') + '}')
+        sections = {}
 
-        print('\n\\section{Skills}')
-        for tp, ls in cv['skills'].items():
-            print('    \\cvitem{' + tp + '}{' + ', '.join(ls) + '}')
+        sections['Education'] = '\n'.join(
+            f'    \\cventry{{{ed['years']}}}{{{ed['name']}}}{{{ed['place']}}}'
+            f'{{{ed['location']}}}{{{ed.get('title', '')}}}'
+            f'{{{ed.get('extra', '')}}}'
+            for ed in cv['education']
+        )
+        sections['Skills'] = '\n'.join(
+            f'    \\cvitem{{{tp}}}{{{', '.join(ls)}}}'
+            for tp, ls in cv['skills'].items()
+        )
+        sections['Experience'] = '\n'.join(
+            '    \\noindent\\begin{minipage}{\\linewidth}\n'
+            f'        \\cvitem{{{exp['years']}}}{{{exp['position']}}}' +
+            (
+                f'        \\cvitem{{}}{{{exp['description']}}}'
+                if exp['description'] != ''
+                else ''
+            ) +
+            '\\end{minipage}\\par\\addvspace{.25em}'
+            for exp in cv['experience']
+        )
+        # print('\n\\newpage\n')
+        sections['Teaching'] = '\n'.join(
+            f'    \\cventry{'' if 'location' in tea else 'nocomma'}'
+            f'{{{tea['years']}}}{{{tea['position']}}}{{{tea['details']}}}'
+            f'{{{tea.get('location', tea.get('contest'))}}}{{}}{{}}{{}}'
+            for tea in cv['teaching']
+        )
+        sections['Competitions and Awards'] = '\n'.join(
+            f'    \\cvitem{{{awa['year']}}}{{{awa['rank']}}}'
+            for awa in cv['awards']
+        )
+        sections['bib'] = \
+            tex.snips['biblio'] + f'\\bibliography{{{cv['bibliography']}}}'
 
-        print('\n\\section{Experience}')
-        for exp in cv['experience']:
-            print('    \\cvitem{' + exp['years'] + '}{' + exp['position'] + '}')
-            if exp['description'] != '':
-                print('    \\cvitem{}{' + exp['description'] + '}')
+        sections['Language'] = '\n'.join(
+            f'    \\cvitemwithcomment{{{lan['language']}}}{{{lan['level']}}}'
+            f'{{{lan['experience']}}}'
+            for lan in cv['language']
+        )
 
-        print('\n\\newpage\n')
-
-        print('\n\\section{Teaching}')
-        for tea in cv['teaching']:
-            if 'location' in tea:
-                print('    \\cventry{' + tea['years'] + '}{' + tea['position'] + '}{' + tea['details'] + '}{' + tea['location'] + '}{}{}{}')
-            else:
-                print('    \\cventrynocomma{' + tea['years'] + '}{' + tea['position'] + '}{' + tea['details'] + '}{' + tea['contest'] + '}{}{}{}')
-
-        print('\n\\section{Competitions and Awards}')
-        for awa in cv['awards']:
-            print('    \\cvitem{' + awa['year'] + '}{' + awa['rank'] + '}')
-
-        print(tex.snips['biblio'])
-        print('\\bibliography{' + cv['bibliography'] + '}')
-
-        print('\n\\section{Language}')
-        for lan in cv['language']:
-            print('    \\cvitemwithcomment{' + lan['language'] + '}{' + lan['level'] + '}{' + lan['experience'] + '}')
+        order = sections.keys()
+        if pro_mode:
+            order = [
+                'Education', 'bib', 'Experience', 'Skills',
+                'Competitions and Awards', 'Teaching', 'Language'
+            ]
+        for sec in order:
+            if sec != 'bib':
+                print(f'\n\\section{{{sec}}}')
+            print(sections[sec])
 
         print(tex.snips['end'])
 elif args.format == 'bib':
